@@ -16,7 +16,7 @@ func (d *Daemon) listClients() []ClientInfo {
 		cs.mu.Lock()
 		sessionIDs = append(sessionIDs, cs.sessionID)
 		cs.mu.Unlock()
-		clients = append(clients, ClientInfo{ClientID: cs.clientID, PID: cs.peerPID})
+		clients = append(clients, ClientInfo{ClientID: cs.clientID, PID: cs.peerPID, LastInputAt: cs.lastUsed.Load()})
 	}
 	d.clientsMu.RUnlock()
 	for i := range clients {

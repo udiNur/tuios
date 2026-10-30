@@ -664,7 +664,7 @@ func buildVerbRegistry() map[string]verbEntry {
 			link:        needList,
 			description: "List every connection to the daemon and the session it is attached to.",
 			returns: []verbParam{
-				{Name: "clients", Type: "[]object", Description: "One row per connection: client_id, kernel peer pid, and current session name (empty while detached)."},
+				{Name: "clients", Type: "[]object", Description: "One row per connection: client_id, kernel peer pid, current session name (empty while detached), and last_input_at, when the person last gave input at it in Unix milliseconds (left out when never)."},
 			},
 			examples: []string{`{"id":1,"verb":"list-clients"}`},
 			handler:  (*Daemon).verbListClients,

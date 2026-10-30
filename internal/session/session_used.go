@@ -61,6 +61,7 @@ func (d *Daemon) handleSessionUsed(cs *connState) error {
 	if sessionID == "" || !attached || !d.mayActAsHuman(cs) {
 		return nil
 	}
+	cs.lastUsed.Store(time.Now().UnixMilli())
 	if session := d.manager.GetSessionByID(sessionID); session != nil {
 		session.TouchUsed()
 	}

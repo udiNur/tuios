@@ -2290,6 +2290,14 @@ The session is empty while the connection is detached. The pid is zero on
 Windows and the BSDs. For SSH and web clients it names the local server process,
 not the remote SSH process or browser.
 
+`last_input_at` is when the person last gave input at the client, in Unix
+milliseconds. It comes from the `MsgSessionUsed` frame a client sends for input
+from its own terminal, so keys a script routes through the client, a tape and
+focus reports do not count, and a client inside a pane never reports one. A
+switch to another session keeps it. It is left out for a connection that had
+none, such as a command's own. The client with the newest `last_input_at` is
+the one the person is at.
+
 Request:
 
 ```json
@@ -2300,7 +2308,7 @@ Response:
 
 ```json
 {"result": {"type": "client_list", "clients": [
-  {"client_id": "client-1790941960197517900", "pid": 4242, "session": "work"}
+  {"client_id": "client-1790941960197517900", "pid": 4242, "session": "work", "last_input_at": 1790942011250}
 ]}}
 ```
 

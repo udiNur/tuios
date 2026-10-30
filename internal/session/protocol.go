@@ -675,6 +675,11 @@ type ClientInfo struct {
 	ClientID string `json:"client_id"` // Daemon-assigned connection ID
 	PID      int    `json:"pid"`       // Kernel peer process ID
 	Session  string `json:"session"`   // Current session name, empty while detached
+	// LastInputAt is when the person last gave input at this client, in Unix
+	// milliseconds: the MsgSessionUsed it reports for input from its own
+	// terminal, not keys a script routes through it. Zero, and left out, for a
+	// connection with none, such as a command's own.
+	LastInputAt int64 `json:"last_input_at,omitempty"`
 }
 
 // SessionInfo describes a single session for listing.

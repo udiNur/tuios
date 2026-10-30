@@ -736,8 +736,17 @@ tuios list-clients [--json]
 
 ```json
 [
-  {"client_id":"client-1790941960197517900","pid":4242,"session":"work"}
+  {"client_id":"client-1790941960197517900","pid":4242,"session":"work","last_input_at":1790942011250}
 ]
+```
+
+`last_input_at` is when the person last typed or clicked at that client, in
+Unix milliseconds, and is left out for a client with no input yet. Keys a
+script sends through a client do not count. The newest one is the client the
+person is at, which is the one a script should move:
+
+```bash
+tuios list-clients --json | jq -r 'max_by(.last_input_at // 0) | .client_id'
 ```
 
 `client-session-changed` carries the session a client entered or left and sets
