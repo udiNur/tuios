@@ -768,12 +768,12 @@ func runListClients(jsonOutput bool) error {
 
 	rows := make([][]string, 0, len(listed.Clients))
 	for _, c := range listed.Clients {
-		rows = append(rows, []string{c.ClientID, fmt.Sprintf("%d", c.PID), c.Session})
+		rows = append(rows, []string{c.ClientID, fmt.Sprintf("%d", c.PID), c.Session, agoOf(c.LastInputAt * int64(time.Millisecond))})
 	}
 	fmt.Println(table.New().
 		Border(lipgloss.RoundedBorder()).
 		BorderStyle(lipgloss.NewStyle().Foreground(lipgloss.Color("8"))).
-		Headers("CLIENT ID", "PID", "SESSION").
+		Headers("CLIENT ID", "PID", "SESSION", "LAST INPUT").
 		Rows(rows...).
 		StyleFunc(func(row, col int) lipgloss.Style {
 			baseStyle := lipgloss.NewStyle().Padding(0, 1)

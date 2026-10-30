@@ -2246,7 +2246,7 @@ No params.
 
 | Result field | Type | Description |
 |---|---|---|
-| `clients` | []object | One row per connection: client_id, kernel peer pid, and current session name (empty while detached). |
+| `clients` | []object | One row per connection: client_id, kernel peer pid, current session name (empty while detached), and last_input_at, when the person last gave input at it in Unix milliseconds (left out when never). |
 
 ```json
 {"id":1,"verb":"list-clients"}

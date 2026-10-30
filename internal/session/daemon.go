@@ -739,6 +739,12 @@ type connState struct {
 	// nanoseconds. An atomic, since it is written on every keystroke. The
 	// push notifier reads it to tell whether the person is at the desk.
 	lastInput atomic.Int64
+	// lastUsed is when the person last gave input at this client, from the
+	// MsgSessionUsed it sends for input from its own terminal, in Unix
+	// milliseconds. Unlike lastActivity, a switch to another session keeps
+	// it: list-clients reports it, so a script can tell which client the
+	// person is at.
+	lastUsed atomic.Int64
 	// attachSeq orders the clients by when they attached, for the latest
 	// policy when no client has had input. Guarded by mu.
 	attachSeq uint64
