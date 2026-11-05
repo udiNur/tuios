@@ -54,7 +54,7 @@ import (
 // promptContextLines is how much of the pane bottom a peek reads for the
 // options and the lines around them. It is wider than a rule reads, since a
 // rule can key on the footer of a menu whose options sit above it.
-const promptContextLines = 20
+const promptContextLines = 40
 
 // respondDefaultWait and respondMaxWait bound respond's wait for the answer to
 // take.

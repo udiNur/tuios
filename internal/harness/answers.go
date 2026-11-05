@@ -261,16 +261,21 @@ const maxOptionGap = 3
 
 // parseOptions reads the numbered menu nearest the bottom of lines: options
 // numbered 1 to N with at most maxOptionGap other lines between two of them.
-// A run that does not count down to 1 is not a menu and gives nothing, which
-// is what keeps a numbered list in the transcript above from posing as one.
-// It also returns the index of option 1's line, -1 when there is no menu.
+// The wrap of a long label does not count: Codex quotes a whole command in its
+// "don't ask again" option, so one option can fill the pane. A run that does not
+// count down to 1 is not a menu and gives nothing, which is what keeps a numbered
+// list in the transcript above from posing as one. It also returns the index of
+// option 1's line, -1 when there is no menu.
 func parseOptions(lines []string) ([]Option, int) {
 	var out []Option
-	want, gap, first := 0, 0, -1
+	want, gap, first, indent := 0, 0, -1, 0
 	for i, line := range slices.Backward(lines) {
 		n, label, ok := parseOptionLine(line)
 		if !ok {
 			if len(out) > 0 {
+				if indentOf(line) > indent && strings.TrimSpace(line) != "" {
+					continue // the wrap of the label above: indented past the option under it
+				}
 				if gap++; gap > maxOptionGap {
 					break
 				}
@@ -281,7 +286,7 @@ func parseOptions(lines []string) ([]Option, int) {
 			break
 		}
 		out = append(out, Option{N: n, Label: label})
-		want, gap, first = n-1, 0, i
+		want, gap, first, indent = n-1, 0, i, indentOf(line)
 		if want == 0 {
 			break
 		}
@@ -293,6 +298,11 @@ func parseOptions(lines []string) ([]Option, int) {
 		out[i], out[j] = out[j], out[i]
 	}
 	return out, first
+}
+
+// indentOf is how many spaces a line starts with.
+func indentOf(line string) int {
+	return len(line) - len(strings.TrimLeft(line, " "))
 }
 
 // parseOptionLine reads one line as an option, with the box a TUI draws around

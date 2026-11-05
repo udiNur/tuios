@@ -324,3 +324,77 @@ func TestScreenAnswersFromSource(t *testing.T) {
 		})
 	}
 }
+
+// TestCodexLongOptionKeepsTheMenu is the screen of a real approval (Codex 0.166,
+// a 60-column pane, 2026-11-05). "don't ask again" quotes the whole command, so
+// that one option wraps over nine lines. The menu must still be read: with only
+// its last option found, the prompt offered Deny and showed nothing to decide on.
+func TestCodexLongOptionKeepsTheMenu(t *testing.T) {
+	reg := bundledRegistry(t)
+	tail := []string{
+		"  /private/tmp/rust-fair-wire-control-20261105 --unlocked",
+		"  --no-wait -- test --manifest-path esp/Cargo.toml",
+		"  --target x86_64-unknown-linux-gnu -p",
+		"  sp-fair-wire-control --features conformance --",
+		"  --nocapture",
+		"",
+		"",
+		"› 1. Yes, proceed (y)",
+		"  2. Yes, and don't ask again for commands that start with",
+		"     `SPHIL_SENDER=fair-cross-language-control uv run",
+		"     --directory /Users/yehuda/Projects/StreamPay/",
+		"     streampay_platformio/.claude/worktrees/tl-lab-wifi/",
+		"     tools/hil sphil cloud rust test --machine 3 --rust-",
+		"     repo /private/tmp/rust-fair-wire-control-20261105",
+		"     --unlocked --no-wait -- test --manifest-path esp/",
+		"     Cargo.toml --target x86_64-unknown-linux-gnu -p sp-",
+		"     fair-wire-control --features conformance --",
+		"     --nocapture` (p)",
+		"  3. No, and tell Codex what to do differently (esc)",
+		"",
+		"  Press enter to confirm or esc to cancel or o to open",
+		"  thread",
+	}
+	p := screenPrompt(t, reg, "codex", tail)
+	if len(p.Options) != 3 || p.Options[0].N != 1 || p.Options[2].N != 3 {
+		t.Fatalf("options = %+v, want the menu's three", p.Options)
+	}
+	if got := p.Actions(); !slices.Contains(got, ActionApprove) || !slices.Contains(got, ActionDeny) {
+		t.Errorf("actions = %v, want approve and deny", got)
+	}
+	if got := strings.Join(p.Lines, "\n"); !strings.Contains(got, "› 1. Yes, proceed (y)") {
+		t.Errorf("the prompt's lines are %q, want the menu in them", got)
+	}
+}
+
+// TestAWrappedOptionDoesNotOpenTheGapForATranscript: a numbered list far above a
+// menu still does not join it, and an indented paragraph between the two does not
+// count as the wrap of an option it is not under.
+func TestAWrappedOptionDoesNotOpenTheGapForATranscript(t *testing.T) {
+	lines := []string{
+		"1. a step the agent wrote in its answer",
+		"that goes on at the margin",
+		"and on",
+		"and on",
+		"and on",
+		"2. Run the tests",
+		"3. No",
+	}
+	if got, _ := parseOptions(lines); got != nil {
+		t.Errorf("options = %+v, want none: lines at the margin are not a wrap", got)
+	}
+	lines = []string{
+		"› 1. Yes",
+		"  2. Yes, and always",
+		"     wrapped",
+		"     wrapped",
+		"     wrapped",
+		"     wrapped",
+		"     wrapped",
+		"  3. No",
+	}
+	got, first := parseOptions(lines)
+	if len(got) != 3 || first != 0 {
+		t.Errorf("options = %+v at %d, want three at 0", got, first)
+	}
+}
