@@ -27,7 +27,10 @@ func (m *OS) BuildSessionState() *session.SessionState {
 		currentWorkspace, autoTiling = max(m.scratchBase, 1), m.scratchBaseTiling
 	}
 	state := &session.SessionState{
-		Name:             m.SessionName,
+		Name: m.SessionName,
+		// Which session this snapshot is of, so the daemon can refuse one
+		// built for another. See foreign_state_sync.go.
+		SessionID:        m.attachedSessionID(),
 		CurrentWorkspace: currentWorkspace,
 		MasterRatio:      m.MasterRatio,
 		AutoTiling:       autoTiling,

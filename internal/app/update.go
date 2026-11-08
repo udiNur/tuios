@@ -2542,6 +2542,12 @@ func (m *OS) handleMsg(msg tea.Msg) (model tea.Model, cmd tea.Cmd) {
 		if m.staleAttach(msg.Attach) {
 			return m, tea.Batch(listenStateSyncUntil(m.stopSignal(), m.StateSyncChan), m.noteStateSyncApplied(msg.arrival))
 		}
+		// A state of another session is not this client's to apply. See
+		// foreign_state_sync.go.
+		if m.syncIsForAnotherSession(msg.State) {
+			m.LogWarn("Dropped a state of session %q while attached to %q", msg.State.Name, m.SessionName)
+			return m, tea.Batch(listenStateSyncUntil(m.stopSignal(), m.StateSyncChan), m.noteStateSyncApplied(msg.arrival))
+		}
 		// Another client updated state: apply incrementally
 		if msg.State != nil {
 			// Track what changed for notifications

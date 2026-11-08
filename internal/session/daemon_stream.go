@@ -458,7 +458,7 @@ func (d *Daemon) broadcastEncodedToSession(sessionID string, msg *Message, exclu
 		if !match {
 			continue
 		}
-		d.queueBroadcast(cs, msg, "broadcastToSession")
+		d.queueBroadcastFor(cs, msg, "broadcastToSession", sessionID)
 	}
 }
 
@@ -503,6 +503,17 @@ func (d *Daemon) sendInBroadcastOrder(cs *connState, msgType MessageType, payloa
 // pushes to a peer swapped, and the peer that adopted the older one last held a
 // tree the session had moved on from. what names the caller in the log.
 func (d *Daemon) queueBroadcast(cs *connState, msg *Message, what string) {
+	d.queueBroadcastFor(cs, msg, what, "")
+}
+
+// queueBroadcastFor is queueBroadcast for a message that is one session's.
+// forSession names it, and the message is written only if the client still
+// shows that session when its turn comes. A client that switch-session moved
+// to another session meanwhile is not handed it: a state of the session it
+// left is exactly what it would apply as the new session's and push back
+// (see foreign_push.go). An empty forSession is a message for the client
+// itself, written whatever it shows.
+func (d *Daemon) queueBroadcastFor(cs *connState, msg *Message, what, forSession string) {
 	ticket := cs.takeBroadcastTicket()
 	client := cs
 	started := d.goTracked(func() {
@@ -520,6 +531,11 @@ func (d *Daemon) queueBroadcast(cs *connState, msg *Message, what string) {
 			if hold := statePushTestHold(); hold > 0 {
 				time.Sleep(hold)
 			}
+		}
+		if forSession != "" && connSessionID(client) != forSession {
+			debugLog("[DEBUG] %s: client %s left session %s before its turn, so the message is dropped",
+				what, client.clientID, shortID(forSession))
+			return
 		}
 		if err := d.sendEncoded(client, msg); err != nil {
 			debugLog("[DEBUG] %s: failed to send to client %s: %v", what, client.clientID, err)
