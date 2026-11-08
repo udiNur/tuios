@@ -132,7 +132,10 @@ type TUIClient struct {
 	mu     sync.Mutex
 	readMu sync.Mutex
 
-	sessionID string
+	// sessionID is the attached session's id, from the attach reply. The
+	// attach path writes it while the UI reads it to stamp its pushes, so it
+	// is atomic. Use SessionID.
+	sessionID atomic.Pointer[string]
 	// sessionName is the attached session's name. The read loop writes it
 	// when a state push brings a new name after a rename, while the UI reads
 	// it, so it is atomic. Use SessionName and setSessionName.
@@ -710,7 +713,8 @@ func (c *TUIClient) takeAttachReply(resp *Message) (*SessionState, error) {
 	if err := resp.ParsePayload(&payload); err != nil {
 		return nil, err
 	}
-	c.sessionID = payload.SessionID
+	sessionID := payload.SessionID
+	c.sessionID.Store(&sessionID)
 	c.setSessionName(payload.SessionName)
 	c.humanNonce.Store(&payload.HumanNonce)
 	// With the read loop running, routeReply counted this attach as it read
@@ -2419,6 +2423,17 @@ func (c *TUIClient) Close() error {
 // SessionName returns the attached session name.
 func (c *TUIClient) SessionName() string {
 	if p := c.sessionName.Load(); p != nil {
+		return *p
+	}
+	return ""
+}
+
+// SessionID is the id of the session this client is attached to, "" before
+// the first attach. A switch replaces it with the new session's. It is what
+// the client stamps on its pushes (SessionState.SessionID), so the daemon
+// can tell a state built for another session; see foreign_push.go.
+func (c *TUIClient) SessionID() string {
+	if p := c.sessionID.Load(); p != nil {
 		return *p
 	}
 	return ""

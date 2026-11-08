@@ -467,7 +467,7 @@ func (d *Daemon) handleAttach(cs *connState, msg *Message) error {
 				State:       state,
 				TriggerType: "update",
 			}); err == nil {
-				d.queueBroadcast(cs, msg, "attach state repair")
+				d.queueBroadcastFor(cs, msg, "attach state repair", session.ID)
 			}
 		})
 	}
@@ -979,6 +979,15 @@ func (d *Daemon) handleUpdateState(cs *connState, msg *Message) error {
 		session.NotePush(state.PushOrigin, state.PushSeq)
 		return d.replyError(cs, msg, ErrCodeInvalidMessage, "state update refused: "+err.Error())
 	}
+	// A push that is another session's view is not merged, whatever its
+	// version says. See foreign_push.go.
+	if why := d.foreignPushReason(session, &state); why != "" {
+		LogBasic("Refused a push from %s to session %s: %s", cs.clientID, session.Name(), why)
+		// Counted all the same: the client counts every push it sends.
+		session.NotePush(state.PushOrigin, state.PushSeq)
+		d.answerPushWithSessionState(cs, session)
+		return nil
+	}
 	clampPushedText(&state)
 	// Rectangles tiled in a box the session has moved on from are kept out.
 	// See layout_gen.go.
@@ -1058,7 +1067,7 @@ func (d *Daemon) handleUpdateState(cs *connState, msg *Message) error {
 				State:       state,
 				TriggerType: "reconcile",
 			}); err == nil {
-				sends.toSender = func() { d.queueBroadcast(cs, msg, "reconcile reply") }
+				sends.toSender = func() { d.queueBroadcastFor(cs, msg, "reconcile reply", session.ID) }
 			}
 		}
 		if withPeers && clientCount > 1 {
