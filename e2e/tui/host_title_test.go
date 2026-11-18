@@ -201,3 +201,63 @@ func TestHostTitleWithoutADaemon(t *testing.T) {
 	runInShell(t, term, "printf '\\033]2;build\\007'; echo TI''TLED", "TITLED", shellTimeout)
 	waitForHostTitle(t, &wire, "build · tuios", "the pane titled itself")
 }
+
+// TestHostTitleIsPerClient holds that appearance.host_title is each client's
+// own: a client writes to its terminal the title of what IT shows. A Mac
+// client on one session and a phone client (over et, the same client) on
+// another, each focused on a different pane, carry different titles, and a
+// focus change in one session moves only its client's title. Two clients of
+// one session show the same focused pane (the focus belongs to the session,
+// HOOKS.md), so both follow it.
+//
+// The artifacts are osc2-mac.txt and osc2-phone.txt (and osc2-mirror.txt):
+// every title each client wrote, one per line, in order.
+func TestHostTitleIsPerClient(t *testing.T) {
+	base := t.TempDir()
+	killDaemon(t, base)
+	cli := func(args ...string) {
+		t.Helper()
+		mustCLI(t, base, args...)
+	}
+	cli("new", "mac", "--detach")
+	cli("new-window", "alpha", "-s", "mac", "--no-focus")
+	cli("new-window", "gamma", "-s", "mac", "--no-focus")
+	cli("new", "phone", "--detach")
+	cli("new-window", "beta", "-s", "phone", "--no-focus")
+
+	var macWire, phoneWire syncBuffer
+	mac := attachIn(t, base, "mac", startOpts{out: &macWire})
+	phone := attachIn(t, base, "phone", startOpts{out: &phoneWire})
+	t.Cleanup(func() {
+		saveArtifact(t, mac, artifactDir(t), "host-title-mac")
+		saveArtifact(t, phone, artifactDir(t), "host-title-phone")
+		saveText(t, "osc2-mac", strings.Join(hostTitles(macWire.String()), "\n")+"\n")
+		saveText(t, "osc2-phone", strings.Join(hostTitles(phoneWire.String()), "\n")+"\n")
+	})
+
+	cli("set-config", "appearance.host_title", "{title} · {session}")
+	cli("focus-window", "alpha", "-s", "mac")
+	cli("focus-window", "beta", "-s", "phone")
+	waitForHostTitle(t, &macWire, "alpha · mac", "the Mac client on alpha")
+	waitForHostTitle(t, &phoneWire, "beta · phone", "the phone client on beta")
+
+	// The Mac's focus moves; the phone's title stays on what the phone shows.
+	cli("focus-window", "gamma", "-s", "mac")
+	waitForHostTitle(t, &macWire, "gamma · mac", "the Mac client moved to gamma")
+	holdHostTitle(t, &phoneWire, "beta · phone", time.Second, "the Mac's focus moved")
+
+	// And the other way round.
+	cli("set-window", "-s", "phone", "-w", "beta", "--name", "delta")
+	waitForHostTitle(t, &phoneWire, "delta · phone", "the phone's pane renamed")
+	holdHostTitle(t, &macWire, "gamma · mac", time.Second, "the phone's pane renamed")
+
+	// A second client of the Mac's session shows the session's focused pane.
+	var mirrorWire syncBuffer
+	mirror := attachIn(t, base, "mac", startOpts{out: &mirrorWire})
+	t.Cleanup(func() {
+		saveArtifact(t, mirror, artifactDir(t), "host-title-mirror")
+		saveText(t, "osc2-mirror", strings.Join(hostTitles(mirrorWire.String()), "\n")+"\n")
+	})
+	waitForHostTitle(t, &mirrorWire, "gamma · mac", "a second client of the Mac's session")
+	holdHostTitle(t, &phoneWire, "delta · phone", time.Second, "a second Mac client attached")
+}

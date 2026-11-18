@@ -12736,6 +12736,17 @@ The plain `cd` step guards a stale `{cwd}` the review suspected. It passed on th
 build before any of these fixes, twice, so it records that the title follows a
 `cd` and claims no fix.
 
+`TestHostTitleIsPerClient` attaches a client to one session and another client
+to a second session, focuses a different pane in each, and reads each client's
+OSC 2 (`osc2-mac.txt`, `osc2-phone.txt`, `osc2-mirror.txt`). It claims no fix:
+it records that each client writes the title of what it shows, that a focus
+change or a rename in one session leaves the other client's title alone, and
+that a second client of a session follows that session's focused pane.
+
+| Removed | Test | Failure | Result |
+|---|---|---|---|
+| The focused pane is never read (`hostTitle` always takes the session's name) | `TestHostTitleIsPerClient` | "the Mac client on alpha: the host title never became \"alpha · mac\"; titles written: [\"mac\"]" | caught |
+
 ## Plugins from the release
 
 `TestPluginsFromRelease` installs `pr-status` from a fake GitHub API that serves
